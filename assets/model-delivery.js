@@ -44,7 +44,7 @@
   NienieModels.assetHash = async path => {
     const info=lookup(path), mirror=NienieModels.mirrors?.[path.split('/').pop()]?.[1];
     if (!info || !mirror) return false;
-    if (delivery.glbPreviewFallbacks?.[path.split('/').pop()]) return false;
+    if (delivery.glbPreviewFallbacks?.[path.split('/').pop()] && !path.startsWith('assets/previews/')) return false;
     const cached = verified.get(mirror);
     if (cached?.size !== info[0] || cached.hash !== info[2]) return false;
     const md = await crypto.subtle.digest('SHA-256', await (await existingFetch(mirror,{cache:'force-cache'})).arrayBuffer());
@@ -108,7 +108,7 @@
         if (hint) { hint.setAttribute('role','status'); hint.textContent = '当前网页暂未启用手势识别，请用鼠标或触屏。'; }
       }, true);
     }
-    clone.addEventListener('click', async ev => {
+    const onPlay = async ev => {
       ev.preventDefault(); ev.stopImmediatePropagation();
       if (started) return;
       started = true; clone.disabled = true;
@@ -116,8 +116,16 @@
       document.querySelector('#clText').textContent = '载入模型…';
       function busy(active) { document.documentElement.toggleAttribute('data-nienie-loading', active); }
       busy(true);
-      try { await deliveryReady; await import('./game.mjs'); }
+      try {
+        await deliveryReady;
+        await import('./game.mjs');
+        clone.removeEventListener('click', onPlay);
+        clone.disabled = false;
+        busy(false);
+        clone.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true}));
+      }
       catch (e) { errorPage('游戏启动失败，请刷新并检查网络。' + (e?.message ? '\n' + e.message : '')); started = false; clone.disabled = false; busy(false); document.querySelector('#cloche').hidden = true; }
-    });
+    };
+    clone.addEventListener('click', onPlay);
   });
 })();
