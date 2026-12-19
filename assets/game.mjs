@@ -1347,6 +1347,21 @@ async function readModelPack(name) {
   if (data.byteLength !== NienieModels.assetBytes(path)) throw new Error('模型文件不完整，请重试。');
   return data;
 }
+// Diagnostic state only; no model data or credentials are included.
+window.__nienieReadiness = () => {
+  const detail = sq?.detail;
+  const meshes = (root) => {
+    let count = 0, vertices = 0, bound = 0;
+    root?.traverse(node => { if (node.isMesh) {
+      count++;
+      const g = node.geometry;
+      vertices += g.attributes.position?.count ?? 0;
+      if (g.hasAttribute('_squeezebind')) bound++;
+    }});
+    return {count,vertices,bound};
+  };
+  return {screen:screenName,phase,selected:selectedItem?.src?.name,detail:detail?{preview:meshes(detail.mesh),original:meshes(detail.detailMesh),bound:detail.detailMesh?.geometry.hasAttribute('_squeezebind')}:null,toast:$('#toast').textContent};
+};
 async function loadOriginal(src) {
   const map = src.detail && glbCache.get(src.key)?.map;
   const [buf, binding] = await Promise.all([
@@ -1395,6 +1410,7 @@ async function inspectItem(item) {
   try {
     const original = await load.promise;
     if (load.transferred) return;
+    original.userData.nienieReady = true;
     if (selectedItem !== item || phase !== 'inspect' || screenName !== 'game') {
       disposeOriginal(original);
       return;
@@ -1604,6 +1620,7 @@ async function startPot(src) {
     target.detail = new DetailSkin(target, cached.fit);
     target.detail.use(cached.original);
     original.then(root => {
+      root.userData.nienieReady = true;
       if (target !== sq || !target.detail || screenName !== 'game' || !target.detail.use(root, true)) disposeOriginal(root);
     }).catch(() => { /* The high-detail surface is already interactive. */ });
   }
