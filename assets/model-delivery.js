@@ -59,6 +59,9 @@
     const info = lookup(key);
     const mirrors = key && lookup(key) && delivery?.mirrors?.[key.split('/').pop()];
     if (mirrors?.length) {
+      // Web previews are part of the Pages build itself. Fetching them
+      // same-origin is reliable and avoids GitHub Release CORS limits.
+      if (key.startsWith('assets/previews/')) return existingFetch(input, options);
       const originalGLB = key.endsWith('.glb') && !key.startsWith('assets/previews/');
       const expectedSize = originalGLB ? (delivery?.asset?.[key.split('/').pop()]?.[0] || info[0]) : info[0];
       const order = location.hostname === 'ly22334456-leah.github.io' ? [...mirrors].reverse() : mirrors;
