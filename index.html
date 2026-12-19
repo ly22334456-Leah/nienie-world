@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>捏捏世界 Squishy World</title>
+<link rel="stylesheet" href="./assets/fonts/game.css">
+<style>
+:root{
+  --petal:#FBE9EE; --blush:#F4CCD6; --cherry:#C9506B; --cherry-dk:#9F3A52;
+  --cocoa:#5B3A32; --cocoa-soft:#8A6A60; --cream:#FFF9F5;
+  --steel-hi:#F6F7F9; --steel:#C9CCD4; --steel-lo:#A3A8B3;
+  --script:"Great Vibes","Snell Roundhand","Apple Chancery",cursive;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:"Courier Prime","SFMono-Regular",Menlo,Consolas,"PingFang SC",monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);color:var(--cocoa);background-color:var(--petal);
+  background-image:radial-gradient(circle,rgba(91,58,50,.15) 2px,transparent 2.6px);background-size:28px 28px;
+  overflow:hidden;-webkit-font-smoothing:antialiased}
+body.in-game{background-color:#F8DDE4;
+  background-image:linear-gradient(rgba(255,255,255,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.6) 1px,transparent 1px);
+  background-size:34px 34px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--cherry);outline-offset:3px}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;visibility:hidden}
+#cursorLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.screen{position:fixed;inset:0;display:none;overflow-y:auto;z-index:10;
+  padding:max(18px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+.screen.active{display:block}
+#game.screen{overflow:hidden;pointer-events:none;padding:0}
+#game .pe{pointer-events:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;max-width:980px;margin:0 auto}
+.pill{border:1px solid rgba(91,58,50,.25);background:var(--cream);border-radius:999px;padding:8px 16px;font-size:14px;box-shadow:0 2px 0 rgba(91,58,50,.12)}
+.pill.sm{padding:5px 12px;font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--cocoa);background:var(--cream);
+  border-radius:14px;padding:10px 18px;font-weight:600;font-size:15px;text-decoration:none;color:var(--cocoa);box-shadow:0 3px 0 var(--cocoa);white-space:nowrap}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--cocoa)}
+.btn.primary{background:var(--cherry);color:#fff;border-color:var(--cherry-dk);box-shadow:0 3px 0 var(--cherry-dk)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.script-title{font-family:var(--script);font-weight:400;font-size:clamp(46px,10vw,80px);line-height:1;margin:0}
+.script-title.sm{font-size:clamp(38px,8vw,58px)}
+.head{text-align:center;margin:4px 0 0}
+.head h2{font-family:var(--serif);letter-spacing:.3em;font-size:17px;margin:4px 0 0;padding-left:.3em}
+.sub{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--cocoa-soft);margin:6px 0 0}
+
+/* ---------- 铁盒 ---------- */
+#home{text-align:center}
+.brand{margin:14px auto 6px}
+.brand h1{font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:.45em;margin:6px 0 0;padding-left:.45em}
+.lede{margin:8px 0 0;color:var(--cocoa-soft);font-size:14px}
+.tin{width:min(540px,94vw);margin:16px auto 0;display:grid;gap:8px}
+.tin-half{border-radius:30px;padding:14px;
+  background:linear-gradient(150deg,var(--steel-hi) 0%,var(--steel) 38%,#E9EBEF 55%,var(--steel-lo) 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -3px 8px rgba(0,0,0,.14),0 20px 34px -16px rgba(91,58,50,.45)}
+.tin-inner{border-radius:20px;padding:16px;background:linear-gradient(165deg,#DADDE3,#C3C7CF 60%,#D4D7DD);
+  box-shadow:inset 0 6px 14px rgba(0,0,0,.18),inset 0 -1px 0 rgba(255,255,255,.8)}
+.lid{transform-origin:bottom center;animation:lidOpen .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lidOpen{from{transform:perspective(900px) rotateX(-80deg);opacity:0}to{transform:none;opacity:1}}
+.license{position:relative;background:#FCE3EA;border-radius:6px;padding:8px 14px;text-align:left;box-shadow:0 2px 6px rgba(91,58,50,.18)}
+.license .stars{font-size:10px;letter-spacing:7px;white-space:nowrap;overflow:hidden;text-align:center}
+.lic-body{display:flex;gap:14px;align-items:center;padding:10px 4px;margin:6px 0;
+  border-top:1px dashed rgba(91,58,50,.35);border-bottom:1px dashed rgba(91,58,50,.35)}
+.lic-photo{flex:0 0 88px;height:100px;background:var(--cream);border-radius:4px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(91,58,50,.15)}
+.lic-fields{font-family:var(--mono);font-size:12px;line-height:1.75;flex:1;min-width:0;padding-right:64px}
+.lic-head{font-family:var(--serif);font-weight:700;font-size:15px;margin:0 0 4px;letter-spacing:.08em}
+.lic-fields p{margin:0}
+.lic-fields input{font:inherit;border:0;border-bottom:1px solid var(--cocoa);background:transparent;width:8.5em;color:var(--cocoa);padding:0 2px}
+.stamp{position:absolute;right:12px;bottom:20px;transform:rotate(-12deg);border:2px solid rgba(104,124,190,.75);color:rgba(96,116,184,.9);
+  border-radius:50%;width:74px;height:74px;display:grid;place-items:center;text-align:center;font-family:var(--mono);font-size:10px;font-weight:700;line-height:1.25;
+  box-shadow:inset 0 0 0 4px rgba(255,255,255,.35),inset 0 0 0 5px rgba(104,124,190,.45)}
+.blob{width:68px;height:54px;border-radius:50% 50% 44% 44%/62% 62% 38% 38%;position:relative;
+  background:radial-gradient(circle at 32% 28%,#F6DCAE,#D9A066);box-shadow:inset -5px -7px 12px rgba(150,90,40,.3),0 4px 6px rgba(91,58,50,.12)}
+.blob::before{content:"";position:absolute;left:38%;top:44%;width:5px;height:7px;border-radius:50%;background:var(--cocoa);box-shadow:12px 0 0 var(--cocoa)}
+.blob::after{content:"";position:absolute;left:24%;top:60%;width:10px;height:5px;border-radius:50%;background:rgba(231,110,140,.45);box-shadow:24px 0 0 rgba(231,110,140,.45)}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.item{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px 4px;border-radius:14px}
+.item .art{width:84px;height:84px;display:grid;place-items:center;transition:transform .2s}
+.item:hover .art{transform:translateY(-3px) rotate(-2deg)}
+.item b{font-family:var(--serif);font-size:15px}
+.item small{font-size:12px;color:var(--cocoa-soft)}
+.art-tray{width:84px;height:48px;border-radius:50%;position:relative;
+  background:radial-gradient(ellipse at 50% 45%,#F4F5F8 0 52%,#B9BDC6 53% 60%,#E5E7EB 62%,#A3A8B3 100%);box-shadow:0 6px 10px -4px rgba(91,58,50,.35)}
+.art-tray::after{content:"";position:absolute;left:30px;top:6px;width:26px;height:22px;border-radius:50% 50% 44% 44%/62% 62% 38% 38%;background:radial-gradient(circle at 35% 30%,#F6DCAE,#D9A066)}
+.art-locker{width:56px;height:78px;border-radius:4px;background:linear-gradient(160deg,#EDB7C0,#DE9FAB);position:relative;box-shadow:0 4px 8px rgba(91,58,50,.2)}
+.art-locker::before{content:"";position:absolute;left:14px;right:14px;top:10px;height:14px;background:repeating-linear-gradient(#C98593 0 2px,transparent 2px 5px)}
+.art-locker::after{content:"";position:absolute;right:7px;top:36px;width:6px;height:12px;border-radius:3px;background:linear-gradient(#F4C9A8,#C98E6B)}
+.art-receipt{width:52px;height:74px;background:#fff;position:relative;box-shadow:0 4px 8px rgba(91,58,50,.2);transform:rotate(4deg);
+  background-image:repeating-linear-gradient(transparent 0 9px,rgba(91,58,50,.25) 9px 10px);background-size:70% 50px;background-position:50% 12px;background-repeat:no-repeat}
+.art-receipt::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;background:conic-gradient(from -45deg at 50% 0,#fff 90deg,transparent 0) 0 0/8px 6px repeat-x}
+.cam-bar{margin:18px auto 0;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:var(--cocoa-soft);max-width:520px}
+
+/* ---------- 游戏 ---------- */
+.hud-top{position:absolute;left:16px;top:max(14px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.phase-title{font-family:var(--serif);font-weight:700;font-size:18px;background:rgba(255,249,245,.88);padding:6px 14px;border-radius:12px}
+.live{position:absolute;right:16px;top:max(14px,env(safe-area-inset-top));width:236px;background:#fff;padding:14px 14px 12px;
+  font-family:var(--mono);font-size:12px;color:#3d2a25;box-shadow:0 10px 24px -12px rgba(91,58,50,.5)}
+.live::after,.qc::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;
+  background:conic-gradient(from -45deg at 50% 0,#fff 90deg,transparent 0) 0 0/12px 8px repeat-x}
+.live h3{margin:0 0 6px;text-align:center;font-size:13px;letter-spacing:.2em}
+.live ol{list-style:none;margin:0;padding:6px 0 0;border-top:1px dashed #cdbab5;display:grid;gap:3px;min-height:3.6em}
+.live li{display:flex;gap:10px}
+.live li span:first-child{color:#a08f8a}
+.dock{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
+  width:min(560px,calc(100vw - 24px))}
+.dock-card{background:rgba(255,249,245,.95);border-radius:20px;padding:12px 14px;box-shadow:0 10px 24px -12px rgba(91,58,50,.5);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;width:100%}
+.dock-hint{font-size:13px;color:var(--cocoa-soft);text-align:center;line-height:1.55;width:100%;margin:0}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(91,58,50,.3);padding:0}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--cocoa)}
+.swatches{display:flex;gap:8px;align-items:center}
+.cam-window{position:absolute;left:16px;bottom:max(18px,env(safe-area-inset-bottom));width:391px}
+#game .cam-window{pointer-events:none}
+.cam-row button{pointer-events:auto}
+.stamp-frame{padding:8px;background:radial-gradient(circle at 7px 7px,transparent 3.6px,#fff 4.2px) -7px -7px/14px 14px;filter:drop-shadow(0 6px 10px rgba(91,58,50,.25))}
+.cam-inner{position:relative;aspect-ratio:4/3;background:#F3D9DF;overflow:hidden;transform:scaleX(-1)}
+.cam-inner video,.cam-inner canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam-ph{position:absolute;inset:0;display:grid;place-items:center;transform:scaleX(-1);font-size:12px;color:var(--cocoa-soft);margin:0;text-align:center;padding:8px}
+.cam-row{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.chip{font-size:11px;background:rgba(255,249,245,.92);border-radius:999px;padding:3px 8px}
+.toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-6px);background:#fff;font-family:var(--mono);font-size:14px;padding:10px 18px;
+  box-shadow:0 10px 20px -10px rgba(91,58,50,.5);opacity:0;transition:opacity .25s,transform .25s;max-width:86vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 小票 ---------- */
+.overlay{position:fixed;inset:0;z-index:30;display:grid;justify-items:center;align-content:start;background:rgba(91,58,50,.3);
+  padding:max(24px,env(safe-area-inset-top)) 16px 30px;overflow:auto}
+.printer{width:min(380px,92vw);position:relative}
+.printer-slot{height:34px;border-radius:12px;background:linear-gradient(180deg,#F2F3F6,#B9BDC6);box-shadow:0 6px 12px rgba(0,0,0,.2),inset 0 1px 0 #fff;position:relative;z-index:2}
+.printer-slot::after{content:"";position:absolute;left:8%;right:8%;top:15px;height:4px;border-radius:3px;background:#5a5e66}
+.receipt-clip{overflow:hidden;margin:-14px 5% 0;filter:drop-shadow(0 10px 14px rgba(91,58,50,.3))}
+.receipt-clip img{display:block;width:100%;height:auto;transform:translateY(-101%)}
+.printing .receipt-clip img{animation:print 1.6s steps(20) forwards}
+.static .receipt-clip img{transform:none}
+@keyframes print{to{transform:translateY(0)}}
+.r-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.history{max-width:940px;margin:18px auto 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px;align-items:start}
+.h-item{border:0;background:transparent;padding:0;text-align:left}
+.h-item img{width:100%;display:block;box-shadow:0 8px 16px -8px rgba(91,58,50,.45)}
+.h-item:nth-child(odd){transform:rotate(-1.4deg)}
+.h-item:nth-child(even){transform:rotate(1.2deg)}
+.h-item span{display:block;font-size:12px;color:var(--cocoa-soft);margin-top:8px;font-family:var(--mono)}
+.empty{text-align:center;color:var(--cocoa-soft);font-size:14px;margin:40px auto;line-height:1.8}
+
+/* ---------- 盖子过场 ---------- */
+.cloche{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background-color:var(--petal);
+  background-image:radial-gradient(circle,rgba(91,58,50,.15) 2px,transparent 2.6px);background-size:28px 28px;transition:opacity .45s}
+.cl-wrap{position:relative;width:300px;height:250px}
+.dome{position:absolute;left:24px;right:24px;bottom:52px;height:160px;border-radius:50% 50% 10px 10px/92% 92% 10px 10px;
+  background:radial-gradient(ellipse at 32% 26%,#fff 0%,#EEF0F3 16%,#C2C6CE 55%,#9EA3AE 82%,#D9DCE1 100%);
+  box-shadow:0 10px 18px rgba(91,58,50,.25);transition:transform .75s cubic-bezier(.5,-.25,.3,1),opacity .45s .35s}
+.dome::before{content:"";position:absolute;left:50%;top:-16px;width:26px;height:22px;transform:translateX(-50%);border-radius:50% 50% 30% 30%;background:radial-gradient(circle at 35% 30%,#fff,#B5B9C2)}
+.cl-plate{position:absolute;left:0;right:0;bottom:34px;height:32px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#fff,#CDD0D7 60%,#A7ACB6)}
+.cl-text{position:absolute;left:0;right:0;bottom:0;text-align:center;font-family:var(--serif);font-size:15px;margin:0}
+.cloche.lift .dome{transform:translate(50px,-75vh) rotate(16deg);opacity:0}
+.cloche.fade{opacity:0}
+
+/* ---------- 素坯定制间 ---------- */
+.lockers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px;margin:18px auto 0}
+.locker{height:140px;border:0;border-radius:6px;background:linear-gradient(160deg,#EDB7C0,#DE9FAB);position:relative;padding:0;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 8px 16px -10px rgba(91,58,50,.5)}
+.locker .vents{position:absolute;left:30%;right:30%;top:16px;height:20px;background:repeating-linear-gradient(#C98593 0 3px,transparent 3px 7px);border-radius:2px}
+.locker .lk-label{position:absolute;left:10px;right:10px;bottom:14px;font-family:var(--serif);font-weight:700;font-size:15px;text-align:center;color:var(--cocoa)}
+.locker .lk-handle{position:absolute;right:12px;top:52%;width:10px;height:22px;border-radius:6px;background:linear-gradient(#F4C9A8,#C98E6B)}
+.locker[aria-selected=true]{background:linear-gradient(180deg,#FFE9D6 0%,#F7C4B2 55%,#EFB09E 100%);box-shadow:inset 0 14px 24px rgba(255,255,255,.7),0 0 0 3px var(--cocoa)}
+.locker[aria-selected=true] .vents{opacity:.3}
+.locker-room{max-width:760px;margin:14px auto 0;border-radius:18px;padding:20px clamp(14px,4vw,28px);
+  background:linear-gradient(180deg,#F8D6C9,#FBE6DE 40%,#FFF5F0);box-shadow:inset 0 10px 24px rgba(201,133,147,.25)}
+.panel{display:none}
+.panel.active{display:block}
+.steps{padding-left:22px;line-height:1.95;margin:0 0 14px;font-size:14px}
+.dropzone{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:16px;padding:22px;border:2px dashed rgba(91,58,50,.35);border-radius:22px;
+  background:rgba(255,255,255,.6);cursor:pointer;text-align:center}
+.dropzone.over{background:#fff;border-color:var(--cherry)}
+.dz-tin{width:90px;height:56px;border-radius:14px;background:linear-gradient(150deg,var(--steel-hi),var(--steel) 45%,var(--steel-lo));box-shadow:inset 0 4px 8px rgba(0,0,0,.15)}
+.dropzone small{color:var(--cocoa-soft)}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;margin-bottom:12px}
+.field input,.field select{font:inherit;font-weight:400;padding:10px 12px;border:1.5px solid rgba(91,58,50,.3);border-radius:12px;background:#fff;color:var(--cocoa);min-width:0}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12.5px;color:var(--cocoa-soft);line-height:1.65;margin:0 0 10px}
+.hint a{color:var(--cherry)}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;margin:0 0 14px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.img-preview img{max-width:140px;max-height:140px;border-radius:12px;display:block;margin:0 0 12px;box-shadow:0 4px 10px rgba(91,58,50,.2)}
+.gen-status{margin-top:10px;display:grid;grid-template-columns:56px 1fr;gap:6px 12px;align-items:center}
+.gen-status p{margin:0;font-size:13px}
+.g-track{position:relative;height:12px;border-radius:999px;background:#EFE2E0;overflow:hidden}
+.g-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--cherry);opacity:.85;border-radius:999px}
+.mini-dome{grid-row:span 2;width:56px;height:38px;border-radius:50% 50% 6px 6px/90% 90% 6px 6px;
+  background:radial-gradient(ellipse at 32% 28%,#fff,#C2C6CE 55%,#9EA3AE);animation:wiggle 1.2s ease-in-out infinite}
+@keyframes wiggle{50%{transform:rotate(-6deg) translateY(-3px)}}
+.error{color:#A3344F;font-size:13px;line-height:1.65;background:#fff;border-radius:12px;padding:10px 12px;border:1px solid #EBC0CA;margin:10px 0 0}
+.error a{color:inherit}
+.my-models{display:grid;gap:8px}
+.mm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 14px;font-size:14px}
+.mm-row small{color:var(--cocoa-soft);font-family:var(--mono);font-size:11px;display:block}
+.qc{position:relative;max-width:360px;margin:20px auto 8px;background:#fff;padding:18px 18px 16px;font-family:var(--mono);font-size:13px;color:#2e211d;
+  box-shadow:0 10px 24px -12px rgba(91,58,50,.5)}
+.qc h4{font-family:var(--serif);text-align:center;letter-spacing:.3em;margin:0 0 10px;font-size:15px}
+.qc p{display:flex;justify-content:space-between;margin:5px 0}
+.qc ul{margin:8px 0 0;padding-left:18px;font-family:var(--sans);font-size:12.5px;line-height:1.6;color:#8a5a50}
+.qc .btn{width:100%;margin-top:14px}
+
+@media (min-width:1301px) and (max-width:1390px){.dock{left:695px}}
+@media (min-width:701px) and (max-width:1300px){.cam-window{top:max(64px,env(safe-area-inset-top));bottom:auto}}
+@media (max-width:700px){
+  .live{left:auto;right:12px;top:60px;width:min(190px,calc(100vw - min(208px,55vw) - 38px));padding:10px 12px;font-size:11px}
+  .cam-window{width:min(208px,55vw);bottom:auto;top:max(60px,env(safe-area-inset-top));left:12px}
+  .lockers .locker{height:110px}
+  .locker .lk-label{font-size:13px}
+  .field-row{grid-template-columns:1fr}
+  .lic-fields{padding-right:0}
+  .stamp{width:62px;height:62px;font-size:9px;right:8px;bottom:auto;top:20px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.receipt-clip img{transform:none}}
+</style>
+<!-- The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+ -->
+<script type="importmap">{"imports":{"three":"./assets/three/three.module.js","three/addons/loaders/GLTFLoader.js":"./assets/three/loaders/GLTFLoader.js","three/addons/loaders/DRACOLoader.js":"./assets/three/loaders/DRACOLoader.js","three/addons/libs/meshopt_decoder.module.js":"./assets/three/libs/meshopt_decoder.module.js","three/addons/utils/BufferGeometryUtils.js":"./assets/three/utils/BufferGeometryUtils.js","three/addons/environments/RoomEnvironment.js":"./assets/three/environments/RoomEnvironment.js"}}</script>
+<!-- 页面基底：让编码后的模型路径在开发路径与子路径下都能正确解析。 -->
+<script>document.write('<base href="' + new URL('./', location.href).href + '">');</script>
+</head>
+<body>
+<canvas id="stage" aria-label="捏捏 3D 场景"></canvas>
+<canvas id="cursorLayer"></canvas>
+
+<!-- 铁盒 -->
+<section id="home" class="screen active">
+  <header class="brand">
+    <p class="script-title">Squishy World</p>
+    <h1>捏捏世界</h1>
+    <p class="lede">挑一只，裹层蜡，用手隔空捏碎它</p>
+  </header>
+  <div class="tin">
+    <div class="tin-half lid"><div class="tin-inner">
+      <div class="license">
+        <div class="stars" aria-hidden="true">★★★★★★★★★★★★★★★★★★★★★★★★</div>
+        <div class="lic-body">
+          <div class="lic-photo"><div class="blob"></div></div>
+          <div class="lic-fields">
+            <p class="lic-head">捏捏世界 通行证</p>
+            <p><label>持证人 <input id="ownerName" maxlength="12" placeholder="写下你的名字"></label></p>
+            <p>证件编号 <span id="licNo"></span></p>
+            <p>已打印小票 <span id="receiptCount">0</span> 张</p>
+          </div>
+        </div>
+        <div class="stamp">POWERED<br>BY<br>TRIPO</div>
+        <div class="stars" aria-hidden="true">★★★★★★★★★★★★★★★★★★★★★★★★</div>
+      </div>
+    </div></div>
+    <div class="tin-half"><div class="tin-inner">
+      <div class="items">
+        <button class="item" data-go="play"><span class="art"><span class="art-tray"></span></span><b>开始捏</b><small>去传送带挑一只</small></button>
+        <button class="item" data-go="studio"><span class="art"><span class="art-locker"></span></span><b>素坯定制间</b><small>× Tripo</small></button>
+        <button class="item" data-go="history"><span class="art"><span class="art-receipt"></span></span><b>我的小票</b><small>捏过的都在这</small></button>
+      </div>
+    </div></div>
+  </div>
+  <div class="cam-bar">
+    <button class="pill" id="camBtnHome">开启摄像头手势</button>
+    <span class="cam-status">没开摄像头时，用鼠标或手指也能捏</span>
+  </div>
+</section>
+
+<!-- 游戏 -->
+<section id="game" class="screen">
+  <div class="hud-top pe">
+    <button class="pill" id="backBtn">回铁盒</button>
+    <div class="phase-title" id="phaseTitle"></div>
+  </div>
+  <aside class="live" id="live" hidden>
+    <h3>正在记录</h3>
+    <ol id="liveLog"></ol>
+  </aside>
+  <div class="dock pe">
+    <div class="dock-card" id="dockBelt">
+      <p class="dock-hint">看中哪只就抓下来：握拳或捏合，鼠标直接点。<br>最后那个牌子可以用 Tripo 做你自己的。</p>
+    </div>
+    <div class="dock-card" id="dockInspect" hidden>
+      <p class="dock-hint">左右拖动转一圈，上下拖动看顶部和底部。开启手势后，也可以捏合并移动手来旋转。</p>
+      <button class="btn" id="inspectFront">回到正面</button>
+      <button class="btn primary" id="inspectNext">去裹蜡</button>
+    </div>
+    <div class="dock-card" id="dockPot" hidden>
+      <p class="dock-hint" id="potHint">选个颜色，握拳把它往下放进蜡锅。整只没进去就全裹住，只浸一半就是半截蜡。鼠标按住往下拖。</p>
+      <div class="swatches" id="swatches"></div>
+      <button class="btn" id="skipWax">不裹蜡，直接捏</button>
+      <button class="btn primary" id="doneWax" hidden>裹好了，去捏</button>
+    </div>
+    <div class="dock-card" id="dockTray" hidden>
+      <p class="dock-hint">用拇指和食指合拢捏住，往镜头前推可压深。鼠标长按再拖可以揉开，触屏双指向内挤、向外拉。<br>捏碎了想再来一遍，点「恢复原样」。双手举高张开停两秒，或者点「捏完了」。</p>
+      <button class="btn" id="resetBtn">恢复原样</button>
+      <button class="btn primary" id="finishBtn">捏完了</button>
+    </div>
+  </div>
+  <div class="cam-window pe">
+    <div class="stamp-frame"><div class="cam-inner">
+      <video id="video" playsinline muted></video>
+      <canvas id="lmCanvas"></canvas>
+      <p class="cam-ph" id="camPh">摄像头未开启</p>
+    </div></div>
+    <div class="cam-row"><button class="pill sm" id="camBtnGame">开启手势</button><span id="handChips"></span></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</section>
+
+<!-- 我的小票 -->
+<section id="history" class="screen">
+  <div class="topbar"><button class="pill" data-go="home">回到铁盒</button></div>
+  <header class="head"><p class="script-title sm">Receipts</p><h2>我的小票</h2></header>
+  <div class="history" id="historyGrid"></div>
+  <p class="empty" id="historyEmpty" hidden>还没有小票。<br>去捏一只，捏完就会打印一张。</p>
+</section>
+
+<!-- 素坯定制间 -->
+<section id="studio" class="screen">
+  <div class="topbar"><button class="pill" data-go="home">回到铁盒</button></div>
+  <header class="head">
+    <p class="script-title sm">Make it yours</p>
+    <h2>素坯定制间</h2>
+    <p class="sub">捏捏世界 × Tripo</p>
+  </header>
+  <div class="lockers" role="tablist">
+    <button class="locker" role="tab" data-panel="tripo" aria-selected="true"><span class="vents"></span><span class="lk-handle"></span><span class="lk-label">去 Tripo 做一个</span></button>
+    <button class="locker" role="tab" data-panel="api" aria-selected="false"><span class="vents"></span><span class="lk-handle"></span><span class="lk-label">用 API Key 生成</span></button>
+    <button class="locker" role="tab" data-panel="mine" aria-selected="false"><span class="vents"></span><span class="lk-handle"></span><span class="lk-label">我的素坯</span></button>
+  </div>
+  <div class="locker-room">
+    <div class="panel active" data-panel="tripo">
+      <ol class="steps">
+        <li>在 Tripo 上传一张你想捏的东西的照片，选择「图生 3D」</li>
+        <li>生成后导出 GLB 格式并下载</li>
+        <li>回到这里，把文件拖进下面的铁盒，它就会出现在传送带上</li>
+      </ol>
+      <a class="btn" id="tripoLink" target="_blank" rel="noopener">打开 Tripo 中国版</a>
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="glbInput" accept=".glb,model/gltf-binary" hidden>
+        <span class="dz-tin"></span><b>把 GLB 拖到这里</b><small>或点击选择文件</small>
+      </label>
+      <p class="hint" style="margin-top:10px">圆润、整块的东西最好捏，比如面包、甜甜圈、团子、公仔。细长的四肢和镂空捏起来手感会差一些。</p>
+      <p class="error" id="glbError" hidden></p>
+    </div>
+    <div class="panel" data-panel="api">
+      <form id="apiForm" autocomplete="off">
+        <label class="field">Tripo API Key<input type="password" id="apiKey" placeholder="tsk_..." spellcheck="false"></label>
+        <p class="hint">Key 从你的浏览器直接发给 Tripo，本站不保存。填了转发地址时会经过那个地址。消耗的是你自己账户的额度。<a id="keyLink" target="_blank" rel="noopener">去 Tripo 开发者平台申请 Key</a></p>
+        <label class="check"><input type="checkbox" id="rememberKey"> 关闭页面前都记住它</label>
+        <div class="field-row">
+          <label class="field">接口地区
+            <select id="apiRegion">
+              <option value="cn">国内 openapi.tripo3d.com</option>
+              <option value="intl">海外 openapi.tripo3d.ai</option>
+              <option value="custom">我自己的转发地址</option>
+            </select>
+          </label>
+          <label class="field" id="customBaseWrap" hidden>转发地址<input id="customBase" placeholder="https://你的域名/tripo/v3"></label>
+        </div>
+        <label class="field">生成模型
+          <select id="apiModel">
+            <option value="P1-20260311">P 系列：低面数、布线干净（推荐）</option>
+            <option value="v3.1-20260211">H 系列 v3.1：细节更多，限制 2 万面</option>
+          </select>
+        </label>
+        <label class="field">图片（PNG、JPEG 或 WebP，20 MB 以内）<input type="file" id="apiImage" accept="image/png,image/jpeg,image/webp"></label>
+        <div class="img-preview" id="imgPreview"></div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="balanceBtn">查询余额</button>
+          <button type="submit" class="btn primary" id="genBtn">生成素坯</button>
+        </div>
+        <p class="hint" id="balanceOut"></p>
+        <div class="gen-status" id="genStatus" hidden>
+          <div class="mini-dome"></div>
+          <p id="genText"></p>
+          <div class="g-track"><div class="g-fill" id="genFill"></div></div>
+        </div>
+        <p class="error" id="genError" hidden></p>
+      </form>
+    </div>
+    <div class="panel" data-panel="mine">
+      <div class="my-models" id="myModels"></div>
+      <p class="empty" id="mineEmpty">还没有自己的素坯。用 Tripo 做一个，它会一直留在传送带上。</p>
+    </div>
+  </div>
+  <div class="qc" id="qc" hidden></div>
+</section>
+
+<div class="overlay" id="result" hidden>
+  <div class="printer" id="printer"><div class="printer-slot"></div><div class="receipt-clip"><img id="receiptImg" alt="这次捏捏的小票"></div></div>
+  <div class="r-actions" id="rActions"></div>
+</div>
+<div class="cloche" id="cloche" hidden><div class="cl-wrap"><div class="dome"></div><div class="cl-plate"></div><p class="cl-text" id="clText"></p></div></div>
+
+<script type="module" src="./assets/game.mjs"></script>
+</body>
+</html>
