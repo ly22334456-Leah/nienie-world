@@ -1311,7 +1311,7 @@ function clearOriginal() {
 
 // Keep the original GLBs and binding data on the free GitHub model release.
 // The CDN reads the versioned public files (it does not receive login credentials).
-const modelBase = 'https://cdn.jsdelivr.net/gh/ly22334456-Leah/nienie-world@models-v1/';
+const modelBase = new URL('../models/', document.baseURI).href;
 const modelPublishNames = {
   "belt-glb-0": "belt-glb-0.glb",
   "preview-belt-glb-0": "assets/previews/belt-glb-0.glb",
@@ -1333,8 +1333,19 @@ async function readModelPack(name) {
   const path = modelPublishNames[name];
   if (!path) throw new Error('未找到模型资源：' + name);
   const response = await fetch(modelBase + path);
-  if (!response.ok) throw new Error('模型读取失败（' + response.status + '）');
-  return response.arrayBuffer();
+  if (response.ok) return response.arrayBuffer();
+  let fallback;
+  if (path.endsWith('.glb') && !path.startsWith('assets/previews/')) {
+    fallback = NienieModels.releaseURL(path);
+  } else {
+    fallback = NienieModels.assetURL(path);
+  }
+  if (!fallback) throw new Error('模型读取失败（' + response.status + '）');
+  const download = await fetch(fallback);
+  if (!download.ok) throw new Error('模型读取失败（' + download.status + '）');
+  const data = await download.arrayBuffer();
+  if (data.byteLength !== NienieModels.assetBytes(path)) throw new Error('模型文件不完整，请重试。');
+  return data;
 }
 async function loadOriginal(src) {
   const map = src.detail && glbCache.get(src.key)?.map;
@@ -1395,7 +1406,7 @@ async function inspectItem(item) {
   } catch (error) {
     if (selectedItem !== item) return;
     title.textContent = item.src.name + ' · 预览';
-    toast('原模加载失败，请将「原模资源」文件夹与网页放在一起。', 5500);
+    toast('原模加载失败，请检查网络后重试。', 5500);
   } finally { if (inspectionLoad === load) inspectionLoad = null; }
 }
 function turnDisplay(dx, dy) {
@@ -1735,11 +1746,13 @@ async function enableCamera() {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
     video.srcObject = stream; await video.play();
     setCamStatus('正在加载手势模型…');
-    const mp = await import(CONFIG.mediapipe.bundle);
-    const files = await mp.FilesetResolver.forVisionTasks(CONFIG.mediapipe.wasm);
-    const opts = d => ({ baseOptions: { modelAssetPath: CONFIG.mediapipe.model, delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-    try { handLandmarker = await mp.HandLandmarker.createFromOptions(files, opts('GPU')); }
-    catch (e) { handLandmarker = await mp.HandLandmarker.createFromOptions(files, opts('CPU')); }
+    try { await window.NienieGestureSetup(); }
+    catch (e) {
+      for (const track of stream.getTracks()) track.stop();
+      video.srcObject = null;
+      setCamStatus('当前在线版未能启用本地手势识别，请用鼠标或触屏。');
+      return;
+    }
     camOn = true; $('#camPh').hidden = true; setCamStatus('手势已开启，把手举到摄像头前');
     $$('#camBtnHome,#camBtnGame').forEach(b => b.hidden = true);
   } catch (e) {

@@ -1,0 +1,45 @@
+{
+  "release": "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/",
+  "asset": {
+    "belt-glb-0.glb": [
+      7260940,
+      "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/belt-glb-0.glb",
+      "f2d8ec895df0ccf9c5810a421a17aba43da7bed1bcd4bcaaf4fd24c7c57afe68"
+    ],
+    "belt-glb-1.glb": [
+      26664232,
+      "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/belt-glb-1.glb",
+      "0165b8dec79ac45eef963c1a70fe3fa1846b15cf3790f11e519ee5c84bd53514"
+    ],
+    "belt-glb-2.glb": [
+      32970176,
+      "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/belt-glb-2.glb",
+      "1ceba57a7112ddde41f5ef47408c26f98c2d8a33199e5e8d9b05fc2a2a62aa08"
+    ],
+    "belt-glb-3.glb": [
+      9837936,
+      "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/belt-glb-3.glb",
+      "b316a9c447ea292c5e231513b359431986ade15112582794aa2e04504fd9d6e2"
+    ],
+    "belt-glb-4.glb": [
+      7193000,
+      "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/belt-glb-4.glb",
+      "91904c7d34308e41c0ca8953fdb80ba8e5c93bee6fc55cf8128bae488177afc5"
+    ],
+    "belt-glb-5.glb": [
+      8033132,
+      "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/belt-glb-5.glb",
+      "130f0cb535f4830d1b869ab0451fe1e4a403b0a80bc7386417b1b8d8cf1c2ea0"
+    ],
+    "belt-bind-1.bin": [
+      18020358,
+      "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/belt-bind-1.bin",
+      "39acaf2c3d056e25a81c0078ea9f1f1e165040f1efcdedadec550e3c100d1641"
+    ],
+    "belt-bind-2.bin": [
+      16835244,
+      "https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/belt-bind-2.bin",
+      "5f7e66cb050d12151c771e59be486abfd20b5141610e7ce377b6861b405f9271"
+    ]
+  }
+}
