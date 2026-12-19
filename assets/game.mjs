@@ -530,6 +530,9 @@ const PHYS = (() => {
 /*PHYS-END*/
 
 const $ = s => document.querySelector(s);
+// The static game can also be opened without the deploy delivery helper.
+// In that case the default is an explicit unavailable original, never a preview.
+const NienieModels = window.NienieModels ||= { assetURL: () => null, assetBytes: () => 0, releaseURL: () => null, assetHash: async () => false };
 const $$ = s => Array.from(document.querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -1246,6 +1249,7 @@ class Squishy {
 let screenName = 'home';
 function showScreen(n) {
   screenName = n;
+  window.__nienieReadiness?.();
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === n));
   document.body.classList.toggle('in-game', n === 'game');
   canvas.style.visibility = n === 'game' ? 'visible' : 'hidden';
@@ -1332,19 +1336,30 @@ const modelPublishNames = {
 async function readModelPack(name) {
   const path = modelPublishNames[name];
   if (!path) throw new Error('未找到模型资源：' + name);
-  const response = await fetch(modelBase + path);
-  if (response.ok) return response.arrayBuffer();
-  let fallback;
-  if (path.endsWith('.glb') && !path.startsWith('assets/previews/')) {
-    fallback = NienieModels.releaseURL(path);
+  let data;
+  if (NienieModels.assetURL(path)) {
+    data = await (await fetch(path)).arrayBuffer();
+    if (data.byteLength !== NienieModels.assetBytes(path)) throw new Error('模型文件不完整，请重试。');
+    return data;
   } else {
-    fallback = NienieModels.assetURL(path);
+    const download = (deliveryReleaseBase || 'https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/') + path;
+    const link = $('#ploadError [data-download-glb]');
+    if (link) {
+      link.href = download;
+      link.textContent = '下载 ' + path + '（约 ' + Math.max(1, Math.round(NienieModels.assetBytes(path) / 1048576)) + ' MB）';
+      link.hidden = false;
+    }
+    const manual = $('#manualGlb');
+    if (manual) {
+      const candidates = path.endsWith('.glb') ? [path, 'assets/previews/' + path.split('/').pop()] : [path];
+      const target = candidates.find(file => NienieModels.assetURL(file)) || candidates[candidates.length - 1];
+      const direct = NienieModels.assetURL(target) || '';
+      manual.href = /^https:\/\//.test(direct) ? direct : (deliveryReleaseBase || 'https://github.com/ly22334456-Leah/nienie-world/releases/download/models-v1/') + target;
+      manual.textContent = '备用下载：' + target; manual.hidden = false;
+    }
+    if (/\.(glb|bin)$/.test(path)) $('#ploadError')?.removeAttribute('hidden');
+    throw new Error(/\.glb$/.test(path) ? '此模型暂时无法在线直读原模，可手动下载后导入；网页试玩可用预览模型。' : '此模型暂时无法在线读取物理绑定数据，可手动下载原档。');
   }
-  if (!fallback) throw new Error('模型读取失败（' + response.status + '）');
-  const download = await fetch(fallback);
-  if (!download.ok) throw new Error('模型读取失败（' + download.status + '）');
-  const data = await download.arrayBuffer();
-  if (data.byteLength !== NienieModels.assetBytes(path)) throw new Error('模型文件不完整，请重试。');
   return data;
 }
 // Diagnostic state only; no model data or credentials are included.
@@ -1415,9 +1430,9 @@ async function inspectItem(item) {
       disposeOriginal(original);
       return;
     }
-    clearOriginal();
-    softenModel(original); activeOriginal = original;
-    displayCenter.clear().add(original);
+    if (!load.transferred) {
+      clearOriginal(); softenModel(original); activeOriginal = original; displayCenter.clear().add(original);
+    }
     title.textContent = item.src.name;
   } catch (error) {
     if (selectedItem !== item) return;
@@ -1607,7 +1622,8 @@ async function startPot(src) {
   dipBottom = HOVER; dipGrab = null; dipT = 0; dipIn = false; dipMaxF = 0;
   renderSwatches(); $('#doneWax').hidden = true; liquidMat.color.set(waxColor);
   let original;
-  if (src.detail && renderer.capabilities.isWebGL2 && glbCache.has(src.key)) {
+  if (src.detail && renderer.capabilities.isWebGL2 && glbCache.has(src.key) && NienieModels.releaseURL(modelPublishNames[src.asset])) {
+    // Use explicit reduced detail only when the original could not be delivered.
     if (activeOriginal?.userData.showcaseAsset === src.asset) {
       activeOriginal.removeFromParent(); original = Promise.resolve(activeOriginal); activeOriginal = null;
     } else if (inspectionLoad?.src === src) {
@@ -1622,7 +1638,14 @@ async function startPot(src) {
     original.then(root => {
       root.userData.nienieReady = true;
       if (target !== sq || !target.detail || screenName !== 'game' || !target.detail.use(root, true)) disposeOriginal(root);
-    }).catch(() => { /* The high-detail surface is already interactive. */ });
+    }).catch(() => {
+    if (target === sq && screenName === 'game' && phase === 'pot') {
+      target.detail.use(cached.original);
+      const line = $('#potHint');
+      line.dataset.nieniePreview = '1';
+      line.textContent = '当前使用预览模型试玩。完整原模暂未直接载入，可下载后导入；' + (line.dataset.nienieOriginalHint || line.textContent);
+    }
+  });
   }
 }
 function renderSwatches() {
@@ -1641,14 +1664,16 @@ function updatePot(dt) {
   if (f > 0.2) {
     if (!dipIn) { dipIn = true; sfxSquish(0.6, true); }
     dipT += dt; dipMaxF = Math.max(dipMaxF, f);
-    $('#potHint').textContent = dipMaxF >= 0.9 ? '整只都没进去了，提起来就是全裹住' : `浸到 ${Math.round(dipMaxF * 100)}%，再往下放就能整只裹住`;
+    const hint = $('#potHint');
+    hint.dataset.nienieOriginalHint = dipMaxF >= 0.9 ? '整只都没进去了，提起来就是全裹住' : `浸到 ${Math.round(dipMaxF * 100)}%，再往下放就能整只裹住`;
+    hint.textContent = (hint.dataset.nieniePreview ? '当前使用预览模型试玩。完整原模暂未直接载入，可下载后导入；' : '') + hint.dataset.nienieOriginalHint;
   }
   if (dipIn && f < 0.06) {
     dipIn = false;
     if (dipT >= 0.35) {
       sq.addLayer(waxColor, dipMaxF >= 0.9 ? 1.1 : dipMaxF + 0.03, clamp(0.008 + dipT * 0.006, 0.008, 0.022));
       rec.wax.push(waxColor); logEv(`浸蜡 ${waxName(waxColor)} 第${rec.wax.length}层${dipMaxF >= 0.9 ? '（整只）' : ''}`);
-      $('#doneWax').hidden = false; $('#potHint').textContent = `已经裹了 ${rec.wax.length} 层。可以换个颜色再浸一层，浸得浅一点就是渐变。`;
+      $('#doneWax').hidden = false; $('#potHint').dataset.nienieOriginalHint = `已经裹了 ${rec.wax.length} 层。可以换个颜色再浸一层，浸得浅一点就是渐变。`;
     } else toast('太快了，蜡还没挂上');
     dipT = 0; dipMaxF = 0;
   }
