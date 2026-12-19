@@ -90,7 +90,7 @@
     req.open('GET', new URL('assets/model-delivery.json', document.baseURI).href);
     req.onload = () => {
       if (req.status !== 200) { reject(new Error('模型清单读取失败')); return; }
-      try { delivery = JSON.parse(req.responseText); window.NienieModelMirrors=delivery.mirrors || delivery.asset; deliveryReleaseBase = delivery.downloadBase || delivery.release; resolve(); } catch (e) { reject(e); }
+      try { delivery = JSON.parse(req.responseText); window.NienieModelMirrors = delivery.mirrors || delivery.asset; NienieModels.mirrors = delivery.mirrors || delivery.asset; deliveryReleaseBase = delivery.downloadBase || delivery.release; resolve(); } catch (e) { reject(e); }
     };
     req.onerror = () => reject(new Error('模型清单读取失败'));
     req.send();
